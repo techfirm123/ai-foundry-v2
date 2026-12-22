@@ -1,0 +1,61 @@
+import org.gradle.api.tasks.Exec
+import org.gradle.api.tasks.Copy
+import org.springframework.boot.gradle.tasks.bundling.BootJar
+
+plugins {
+    java
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spring.dependency.management)
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.1"))
+
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+val frontendRoot = rootProject.layout.projectDirectory.dir("frontend")
+val generatedFrontendResources =
+    layout.buildDirectory.dir("generated/frontend-resources")
+
+val buildAgentVerseFrontend = tasks.register<Exec>("buildAgentVerseFrontend") {
+    workingDir(rootProject.projectDir)
+    commandLine("pnpm", "--filter", "@foundry/agentverse", "build")
+}
+
+val buildFoundryStudioFrontend = tasks.register<Exec>("buildFoundryStudioFrontend") {
+    workingDir(rootProject.projectDir)
+    commandLine("pnpm", "--filter", "@foundry/studio", "build")
+}
+
+val copyAgentVerseFrontend = tasks.register<Copy>("copyAgentVerseFrontend") {
+    dependsOn(buildAgentVerseFrontend)
+    from(frontendRoot.dir("apps/agentverse/dist"))
+    into(generatedFrontendResources.map { it.dir("static/agentverse") })
+}
+
+val copyFoundryStudioFrontend = tasks.register<Copy>("copyFoundryStudioFrontend") {
+    dependsOn(buildFoundryStudioFrontend)
+    from(frontendRoot.dir("apps/foundry-studio/dist"))
+    into(generatedFrontendResources.map { it.dir("static/studio") })
+}
+
+tasks.named<BootJar>("bootJar") {
+    dependsOn(copyAgentVerseFrontend, copyFoundryStudioFrontend)
+
+    archiveFileName.set("ai-foundry-runtime.jar")
+
+    from(generatedFrontendResources)
+}

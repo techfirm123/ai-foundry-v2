@@ -1,0 +1,11 @@
+{
+  "name": "ai-foundry-v2",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev:agentverse": "pnpm --filter @foundry/agentverse dev",
+    "dev:studio": "pnpm --filter @foundry/studio dev",
+    "typecheck": "pnpm --recursive --if-present typecheck",
+    "build": "pnpm --recursive --if-present build"
+  }
+}

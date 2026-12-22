@@ -1,0 +1,27 @@
+# Java / Gradle
+.gradle/
+build/
+**/build/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Node
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
