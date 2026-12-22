@@ -1,5 +1,5 @@
-import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.Exec
 import org.springframework.boot.gradle.tasks.bundling.BootJar
 
 plugins {
@@ -20,6 +20,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation(libs.archunit.junit5)
 }
 
 tasks.test {
