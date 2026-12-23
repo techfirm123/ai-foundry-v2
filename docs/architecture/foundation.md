@@ -2,8 +2,8 @@
 
 ## Purpose
 
-AI Foundry is a local-first platform for building and operating
-intelligent applications.
+AI Foundry is a personal-first, local-first platform for building and
+operating intelligent applications.
 
 It provides reusable AI infrastructure. Applications built on the
 platform own their domain logic, business data, and user experience.
@@ -44,6 +44,11 @@ The initial runtime is a local Spring Boot application.
 - Loopback-only HTTP binding by default
 - React applications served as static resources in the packaged runtime
 
+The runtime is the composition root. It assembles platform modules,
+infrastructure adapters, and application modules.
+
+No platform or application module may depend on the runtime.
+
 ## Frontend
 
 - React
@@ -66,31 +71,35 @@ The packaged runtime serves:
 - `/studio/`
 - `/api/v1/`
 
-## Architectural boundaries
+## Backend module architecture
 
-1. Runtime composition belongs to the runtime application.
-2. Platform capabilities must not depend on AgentVerse.
-3. AgentVerse consumes platform contracts; it does not access
-   platform persistence repositories directly.
-4. Applications own their business data and domain concepts.
-5. Shared code must be genuinely reusable.
-6. Framework and infrastructure dependencies must not leak
-   into domain models.
-7. Application identity and data isolation will be enforced
-   by the platform, not trusted from arbitrary request payloads.
+AI Foundry uses a modular monolith.
 
-## Deferred
+Gradle modules represent meaningful capability and ownership
+boundaries. We will introduce modules when their responsibilities
+are implemented rather than creating empty modules for every
+planned capability.
 
-This milestone does not implement:
-- Database or migrations
-- Authentication
-- Model providers
-- Spring AI
-- Agent definitions or instances
-- Execution engine
-- Tools
-- Memory
-- Orchestration
-- Simulation
+### Architectural layers
 
-These capabilities will be introduced as separate validated milestones.
+Backend capability modules follow these package conventions:
+
+```text
+<module-root>/
+  api/
+  domain/
+    model/
+    event/
+    policy/
+    exception/
+  application/
+    command/
+    query/
+    service/
+    handler/
+  port/
+    in/
+    out/
+  adapter/
+    persistence/
+    external/

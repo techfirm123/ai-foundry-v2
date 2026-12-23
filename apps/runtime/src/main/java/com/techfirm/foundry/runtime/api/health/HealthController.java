@@ -8,14 +8,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/system")
 public class HealthController {
 
-    @GetMapping("/health")
-    public HealthResponse health() {
-        return new HealthResponse("UP", "foundry-runtime");
-    }
+  @GetMapping("/health")
+  public HealthResponse health() {
+    return new HealthResponse("UP", "foundry-runtime");
+  }
 
-    public record HealthResponse(
-            String status,
-            String service
-    ) {
-    }
+  public record HealthResponse(String status, String service) {}
 }
