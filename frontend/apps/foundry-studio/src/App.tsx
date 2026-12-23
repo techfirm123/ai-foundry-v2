@@ -268,7 +268,7 @@ function App() {
         </a>
 
         <nav className="studio-nav" aria-label="Studio navigation">
-          <a className="nav-item active" href="/studio/">
+          <a className="nav-item active" href="/studio/model-lab/">
             Model Laboratory
           </a>
           <a className="nav-item" href="/agentverse/">

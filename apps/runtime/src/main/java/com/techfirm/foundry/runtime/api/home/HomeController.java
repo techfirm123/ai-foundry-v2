@@ -8,7 +8,7 @@ public class HomeController {
 
   @GetMapping("/")
   public String home() {
-    return "redirect:/agentverse/";
+    return "redirect:/studio/";
   }
 
   @GetMapping({"/agentverse", "/agentverse/"})
@@ -18,6 +18,11 @@ public class HomeController {
 
   @GetMapping({"/studio", "/studio/"})
   public String foundryStudio() {
+    return "forward:/studio/index.html";
+  }
+
+  @GetMapping({"/studio/model-lab", "/studio/model-lab/"})
+  public String modelLaboratory() {
     return "forward:/studio/index.html";
   }
 }

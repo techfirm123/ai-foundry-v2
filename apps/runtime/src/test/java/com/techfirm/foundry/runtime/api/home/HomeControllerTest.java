@@ -20,11 +20,11 @@ class HomeControllerTest {
   }
 
   @Test
-  void shouldRedirectRootToAgentVerse() throws Exception {
+  void shouldRedirectRootToStudioHome() throws Exception {
     mockMvc
         .perform(get("/"))
         .andExpect(status().is3xxRedirection())
-        .andExpect(redirectedUrl("/agentverse/"));
+        .andExpect(redirectedUrl("/studio/"));
   }
 
   @Test
@@ -44,7 +44,7 @@ class HomeControllerTest {
   }
 
   @Test
-  void shouldForwardStudioEntryPointToIndex() throws Exception {
+  void shouldForwardStudioHomeToIndex() throws Exception {
     mockMvc
         .perform(get("/studio/"))
         .andExpect(status().isOk())
@@ -55,6 +55,22 @@ class HomeControllerTest {
   void shouldForwardStudioWithoutTrailingSlashToIndex() throws Exception {
     mockMvc
         .perform(get("/studio"))
+        .andExpect(status().isOk())
+        .andExpect(forwardedUrl("/studio/index.html"));
+  }
+
+  @Test
+  void shouldForwardModelLaboratoryToStudioIndex() throws Exception {
+    mockMvc
+        .perform(get("/studio/model-lab/"))
+        .andExpect(status().isOk())
+        .andExpect(forwardedUrl("/studio/index.html"));
+  }
+
+  @Test
+  void shouldForwardModelLaboratoryWithoutTrailingSlashToStudioIndex() throws Exception {
+    mockMvc
+        .perform(get("/studio/model-lab"))
         .andExpect(status().isOk())
         .andExpect(forwardedUrl("/studio/index.html"));
   }
