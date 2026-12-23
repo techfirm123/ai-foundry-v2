@@ -6,12 +6,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.techfirm.foundry.platform.modelcatalog.domain.exception.ModelProviderNotFoundException;
+import com.techfirm.foundry.platform.modelcatalog.domain.exception.ModelProviderUnavailableException;
 import com.techfirm.foundry.platform.modelcatalog.domain.model.ModelDescriptor;
 import com.techfirm.foundry.platform.modelcatalog.domain.model.ModelReference;
 import com.techfirm.foundry.platform.modelcatalog.domain.model.ProviderHealth;
 import com.techfirm.foundry.platform.modelcatalog.domain.model.ProviderId;
 import com.techfirm.foundry.platform.modelcatalog.port.in.ModelCatalog;
-import com.techfirm.foundry.runtime.adapter.ollama.OllamaProviderUnavailableException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -98,8 +98,8 @@ class ModelLabControllerTest {
   void shouldReturnServiceUnavailableWhenModelDiscoveryFails() throws Exception {
     when(modelCatalog.listModels(OLLAMA))
         .thenThrow(
-            new OllamaProviderUnavailableException(
-                "Ollama model discovery failed.", new IllegalStateException("Connection failed")));
+            new ModelProviderUnavailableException(
+                "Model provider is unavailable.", new IllegalStateException("Connection failed")));
 
     mockMvc
         .perform(get("/api/v1/model-lab/providers/ollama/models"))

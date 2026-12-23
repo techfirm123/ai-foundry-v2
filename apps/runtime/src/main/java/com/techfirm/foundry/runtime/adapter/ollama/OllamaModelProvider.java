@@ -1,5 +1,6 @@
 package com.techfirm.foundry.runtime.adapter.ollama;
 
+import com.techfirm.foundry.platform.modelcatalog.domain.exception.ModelProviderUnavailableException;
 import com.techfirm.foundry.platform.modelcatalog.domain.model.ModelDescriptor;
 import com.techfirm.foundry.platform.modelcatalog.domain.model.ModelReference;
 import com.techfirm.foundry.platform.modelcatalog.domain.model.ProviderHealth;
@@ -57,7 +58,7 @@ public class OllamaModelProvider implements ModelProvider {
 
       return response.models().stream().map(this::toModelDescriptor).toList();
     } catch (RestClientException exception) {
-      throw new OllamaProviderUnavailableException(
+      throw new ModelProviderUnavailableException(
           "Unable to retrieve models from Ollama at " + baseUrl + ".", exception);
     }
   }

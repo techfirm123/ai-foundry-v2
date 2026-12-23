@@ -7,6 +7,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.techfirm.foundry.platform.modelcatalog.domain.exception.ModelProviderUnavailableException;
 import com.techfirm.foundry.platform.modelcatalog.domain.model.ProviderId;
 import com.techfirm.foundry.platform.modelcatalog.domain.model.ProviderStatus;
 import java.util.List;
@@ -43,10 +44,10 @@ class OllamaModelProviderTest {
         .andRespond(
             withSuccess(
                 """
-          {
-            "version": "0.14.0"
-          }
-          """,
+    {
+      "version": "0.14.0"
+    }
+    """,
                 MediaType.APPLICATION_JSON));
 
     assertEquals(ProviderId.of("ollama"), provider.providerId());
@@ -75,21 +76,21 @@ class OllamaModelProviderTest {
         .andRespond(
             withSuccess(
                 """
-          {
-            "models": [
-              {
-                "name": "qwen3:14b",
-                "model": "qwen3:14b",
-                "size": 9000000000
-              },
-              {
-                "name": "llama3.2:3b",
-                "model": "llama3.2:3b",
-                "size": 2000000000
-              }
-            ]
-          }
-          """,
+    {
+      "models": [
+        {
+          "name": "qwen3:14b",
+          "model": "qwen3:14b",
+          "size": 9000000000
+        },
+        {
+          "name": "llama3.2:3b",
+          "model": "llama3.2:3b",
+          "size": 2000000000
+        }
+      ]
+    }
+    """,
                 MediaType.APPLICATION_JSON));
 
     var models = provider.listModels();
@@ -115,10 +116,10 @@ class OllamaModelProviderTest {
         .andRespond(
             withSuccess(
                 """
-          {
-            "models": []
-          }
-          """,
+    {
+      "models": []
+    }
+    """,
                 MediaType.APPLICATION_JSON));
 
     assertEquals(List.of(), provider.listModels());
@@ -134,14 +135,14 @@ class OllamaModelProviderTest {
         .andRespond(
             withSuccess(
                 """
-          {
-            "models": [
-              {
-                "model": "qwen3:14b"
-              }
-            ]
-          }
-          """,
+    {
+      "models": [
+        {
+          "model": "qwen3:14b"
+        }
+      ]
+    }
+    """,
                 MediaType.APPLICATION_JSON));
 
     assertEquals("qwen3:14b", provider.listModels().getFirst().reference().modelId());
@@ -156,7 +157,7 @@ class OllamaModelProviderTest {
         .andExpect(method(HttpMethod.GET))
         .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
 
-    assertThrows(OllamaProviderUnavailableException.class, provider::listModels);
+    assertThrows(ModelProviderUnavailableException.class, provider::listModels);
 
     server.verify();
   }
