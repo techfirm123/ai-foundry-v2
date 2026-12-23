@@ -1,13 +1,14 @@
-import org.gradle.api.tasks.Copy
-    import org.gradle.api.tasks.Exec
-    import org.gradle.language.jvm.tasks.ProcessResources
-    import org.springframework.boot.gradle.tasks.bundling.BootJar
 
-    plugins {
-        java
-        alias(libs.plugins.spring.boot)
-        alias(libs.plugins.spring.dependency.management)
-    }
+import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.Exec
+import org.gradle.language.jvm.tasks.ProcessResources
+import org.springframework.boot.gradle.tasks.bundling.BootJar
+
+plugins {
+    java
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spring.dependency.management)
+}
 
 java {
     toolchain {
@@ -22,6 +23,7 @@ dependencies {
     implementation(project(":platform:application-registry"))
     implementation(project(":platform:model-catalog"))
     implementation(project(":platform:conversations"))
+    implementation(project(":platform:chat-orchestration"))
 
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")

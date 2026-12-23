@@ -20,5 +20,6 @@ include(
     ":platform:application-registry",
     ":platform:model-catalog",
     ":platform:conversations",
+    ":platform:chat-orchestration",
     ":shared:primitives"
 )
