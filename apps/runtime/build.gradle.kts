@@ -1,4 +1,3 @@
-
 import org.gradle.api.tasks.Copy
 import org.gradle.api.tasks.Exec
 import org.gradle.language.jvm.tasks.ProcessResources
@@ -22,6 +21,7 @@ dependencies {
     implementation(project(":platform:contracts"))
     implementation(project(":platform:application-registry"))
     implementation(project(":platform:model-catalog"))
+    implementation(project(":platform:provider-management"))
     implementation(project(":platform:conversations"))
     implementation(project(":platform:chat-orchestration"))
 
