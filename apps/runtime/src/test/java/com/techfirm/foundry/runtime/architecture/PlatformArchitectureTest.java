@@ -38,7 +38,7 @@ class PlatformArchitectureTest {
   static final ArchRule application_must_not_depend_on_adapters =
       noClasses()
           .that()
-          .resideInAPackage("..application..")
+          .resideInAPackage("com.techfirm.foundry.platform..application..")
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage(

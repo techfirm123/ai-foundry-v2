@@ -18,8 +18,12 @@ dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.1"))
 
     implementation(project(":platform:contracts"))
+    implementation(project(":platform:application-registry"))
 
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+
+    implementation(libs.sqlite.jdbc)
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation(libs.archunit.junit5)
