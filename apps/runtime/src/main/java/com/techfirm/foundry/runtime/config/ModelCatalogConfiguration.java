@@ -5,7 +5,6 @@ import com.techfirm.foundry.platform.modelcatalog.port.in.ModelCatalog;
 import com.techfirm.foundry.platform.modelcatalog.port.out.ModelProvider;
 import com.techfirm.foundry.runtime.adapter.ollama.OllamaModelProvider;
 import com.techfirm.foundry.runtime.adapter.ollama.OllamaProviderProperties;
-import java.net.http.HttpClient;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
