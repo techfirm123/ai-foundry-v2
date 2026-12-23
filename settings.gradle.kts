@@ -1,3 +1,4 @@
+
 pluginManagement {
     repositories {
         gradlePluginPortal()
@@ -17,5 +18,8 @@ include(
     ":apps:runtime",
     ":platform:contracts",
     ":platform:application-registry",
+    ":platform:model-catalog",
+    ":platform:conversations",
+    ":platform:chat-orchestration",
     ":shared:primitives"
 )
