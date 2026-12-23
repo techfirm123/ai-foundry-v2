@@ -19,5 +19,6 @@ include(
     ":platform:contracts",
     ":platform:application-registry",
     ":platform:model-catalog",
+    ":platform:conversations",
     ":shared:primitives"
 )
