@@ -6,13 +6,13 @@ import org.junit.jupiter.api.Test;
 
 class HealthControllerTest {
 
-    private final HealthController controller = new HealthController();
+  private final HealthController controller = new HealthController();
 
-    @Test
-    void shouldReportRuntimeAsHealthy() {
-        HealthController.HealthResponse response = controller.health();
+  @Test
+  void shouldReportRuntimeAsHealthy() {
+    HealthController.HealthResponse response = controller.health();
 
-        assertEquals("UP", response.status());
-        assertEquals("foundry-runtime", response.service());
-    }
+    assertEquals("UP", response.status());
+    assertEquals("foundry-runtime", response.service());
+  }
 }

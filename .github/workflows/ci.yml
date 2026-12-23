@@ -48,5 +48,8 @@ jobs:
       - name: Typecheck frontend
         run: pnpm typecheck
 
+      - name: Check Java formatting
+        run: ./gradlew spotlessCheck
+
       - name: Build and test
         run: ./gradlew clean build

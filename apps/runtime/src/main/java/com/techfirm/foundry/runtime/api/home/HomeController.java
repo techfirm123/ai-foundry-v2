@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class HomeController {
 
-    @GetMapping("/")
-    public String home() {
-        return "redirect:/agentverse/";
-    }
+  @GetMapping("/")
+  public String home() {
+    return "redirect:/agentverse/";
+  }
 }
