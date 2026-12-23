@@ -19,6 +19,7 @@ dependencies {
 
     implementation(project(":platform:contracts"))
     implementation(project(":platform:application-registry"))
+    implementation(project(":platform:model-catalog"))
 
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
