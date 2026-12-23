@@ -1,12 +1,13 @@
 import org.gradle.api.tasks.Copy
-import org.gradle.api.tasks.Exec
-import org.springframework.boot.gradle.tasks.bundling.BootJar
+    import org.gradle.api.tasks.Exec
+    import org.gradle.language.jvm.tasks.ProcessResources
+    import org.springframework.boot.gradle.tasks.bundling.BootJar
 
-plugins {
-    java
-    alias(libs.plugins.spring.boot)
-    alias(libs.plugins.spring.dependency.management)
-}
+    plugins {
+        java
+        alias(libs.plugins.spring.boot)
+        alias(libs.plugins.spring.dependency.management)
+    }
 
 java {
     toolchain {
@@ -60,10 +61,16 @@ val copyFoundryStudioFrontend = tasks.register<Copy>("copyFoundryStudioFrontend"
     into(generatedFrontendResources.map { it.dir("static/studio") })
 }
 
-tasks.named<BootJar>("bootJar") {
+sourceSets {
+    main {
+        resources.srcDir(generatedFrontendResources)
+    }
+}
+
+tasks.named<ProcessResources>("processResources") {
     dependsOn(copyAgentVerseFrontend, copyFoundryStudioFrontend)
+}
 
+tasks.named<BootJar>("bootJar") {
     archiveFileName.set("ai-foundry-runtime.jar")
-
-    from(generatedFrontendResources)
 }
