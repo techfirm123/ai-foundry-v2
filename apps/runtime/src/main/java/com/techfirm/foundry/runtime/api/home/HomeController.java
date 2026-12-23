@@ -10,4 +10,14 @@ public class HomeController {
   public String home() {
     return "redirect:/agentverse/";
   }
+
+  @GetMapping({"/agentverse", "/agentverse/"})
+  public String agentVerse() {
+    return "forward:/agentverse/index.html";
+  }
+
+  @GetMapping({"/studio", "/studio/"})
+  public String foundryStudio() {
+    return "forward:/studio/index.html";
+  }
 }
