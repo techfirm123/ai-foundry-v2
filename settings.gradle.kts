@@ -15,5 +15,6 @@ rootProject.name = "ai-foundry-v2"
 
 include(
     ":apps:runtime",
+    ":platform:contracts",
     ":shared:primitives"
 )
