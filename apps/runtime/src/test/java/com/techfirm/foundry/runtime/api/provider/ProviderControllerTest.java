@@ -1,6 +1,7 @@
 package com.techfirm.foundry.runtime.api.provider;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -18,7 +19,9 @@ import com.techfirm.foundry.platform.providermanagement.domain.model.ProviderCon
 import com.techfirm.foundry.platform.providermanagement.domain.model.ProviderType;
 import com.techfirm.foundry.platform.providermanagement.port.in.ProviderManagement;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +32,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class ProviderControllerTest {
 
   private static final Instant CREATED_AT = Instant.parse("2026-12-23T10:00:00Z");
+  private static final Instant NOW = Instant.parse("2026-12-24T10:00:00Z");
   private static final ProviderId PROVIDER_ID = ProviderId.of("ollama-local");
 
   private ProviderManagement providerManagement;
@@ -37,15 +41,16 @@ class ProviderControllerTest {
   @BeforeEach
   void setUp() {
     providerManagement = org.mockito.Mockito.mock(ProviderManagement.class);
+    Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     mockMvc =
-        MockMvcBuilders.standaloneSetup(new ProviderController(providerManagement))
+        MockMvcBuilders.standaloneSetup(new ProviderController(providerManagement, clock))
             .setControllerAdvice(new ProviderExceptionHandler())
             .build();
   }
 
   @Test
-  void shouldRegisterProvider() throws Exception {
+  void shouldRegisterProviderUsingInjectedClock() throws Exception {
     ProviderConfiguration configuration = configuration(true);
 
     when(providerManagement.register(org.mockito.ArgumentMatchers.any())).thenReturn(configuration);
@@ -71,6 +76,12 @@ class ProviderControllerTest {
         .andExpect(jsonPath("$.providerType").value("ollama"))
         .andExpect(jsonPath("$.enabled").value(true))
         .andExpect(jsonPath("$.revision").value(0));
+
+    verify(providerManagement)
+        .register(
+            org.mockito.ArgumentMatchers.argThat(
+                candidate ->
+                    candidate.createdAt().equals(NOW) && candidate.updatedAt().equals(NOW)));
   }
 
   @Test
@@ -96,7 +107,7 @@ class ProviderControllerTest {
   }
 
   @Test
-  void shouldUpdateProvider() throws Exception {
+  void shouldUpdateProviderUsingInjectedClock() throws Exception {
     ProviderConfiguration current = configuration(true);
     ProviderConfiguration updated =
         current.revise(
@@ -104,7 +115,7 @@ class ProviderControllerTest {
             Optional.of(URI.create("http://localhost:11435")),
             Optional.empty(),
             true,
-            Instant.now());
+            NOW);
 
     when(providerManagement.get(PROVIDER_ID)).thenReturn(current);
     when(providerManagement.update(
@@ -130,11 +141,17 @@ class ProviderControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.displayName").value("Development Ollama"))
         .andExpect(jsonPath("$.revision").value(1));
+
+    verify(providerManagement)
+        .update(
+            org.mockito.ArgumentMatchers.eq(PROVIDER_ID),
+            org.mockito.ArgumentMatchers.eq(0L),
+            org.mockito.ArgumentMatchers.argThat(candidate -> candidate.updatedAt().equals(NOW)));
   }
 
   @Test
   void shouldSetProviderEnabledState() throws Exception {
-    ProviderConfiguration disabled = configuration(true).withEnabled(false, Instant.now());
+    ProviderConfiguration disabled = configuration(true).withEnabled(false, NOW);
 
     when(providerManagement.setEnabled(PROVIDER_ID, 0, false)).thenReturn(disabled);
 
@@ -224,6 +241,145 @@ class ProviderControllerTest {
         .perform(get("/api/v1/providers/INVALID"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_PROVIDER_REQUEST"));
+  }
+
+  @Test
+  void shouldRejectNullRegistrationRequest() throws Exception {
+    mockMvc
+        .perform(post("/api/v1/providers").contentType("application/json").content("null"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PROVIDER_REQUEST"));
+
+    verifyNoInteractions(providerManagement);
+  }
+
+  @Test
+  void shouldRejectMissingRegistrationFields() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/providers")
+                .contentType("application/json")
+                .content(
+                    """
+            {
+              "providerId": "ollama-local",
+              "providerType": "ollama",
+              "displayName": "Local Ollama",
+              "endpoint": "http://localhost:11434"
+            }
+            """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PROVIDER_REQUEST"));
+
+    verifyNoInteractions(providerManagement);
+  }
+
+  @Test
+  void shouldRejectBlankDisplayName() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/providers")
+                .contentType("application/json")
+                .content(
+                    """
+            {
+              "providerId": "ollama-local",
+              "providerType": "ollama",
+              "displayName": "  ",
+              "endpoint": "http://localhost:11434",
+              "enabled": true
+            }
+            """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PROVIDER_REQUEST"));
+
+    verifyNoInteractions(providerManagement);
+  }
+
+  @Test
+  void shouldRejectNegativeExpectedRevision() throws Exception {
+    mockMvc
+        .perform(
+            put("/api/v1/providers/ollama-local")
+                .contentType("application/json")
+                .content(
+                    """
+            {
+              "expectedRevision": -1,
+              "displayName": "Updated",
+              "endpoint": "http://localhost:11434",
+              "enabled": true
+            }
+            """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PROVIDER_REQUEST"));
+
+    verifyNoInteractions(providerManagement);
+  }
+
+  @Test
+  void shouldRejectMissingEnabledStateForUpdate() throws Exception {
+    mockMvc
+        .perform(
+            put("/api/v1/providers/ollama-local")
+                .contentType("application/json")
+                .content(
+                    """
+            {
+              "expectedRevision": 0,
+              "displayName": "Updated",
+              "endpoint": "http://localhost:11434"
+            }
+            """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PROVIDER_REQUEST"));
+
+    verifyNoInteractions(providerManagement);
+  }
+
+  @Test
+  void shouldRejectMalformedEndpoint() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/providers")
+                .contentType("application/json")
+                .content(
+                    """
+            {
+              "providerId": "ollama-local",
+              "providerType": "ollama",
+              "displayName": "Local Ollama",
+              "endpoint": "http://[invalid",
+              "enabled": true
+            }
+            """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PROVIDER_REQUEST"));
+
+    verifyNoInteractions(providerManagement);
+  }
+
+  @Test
+  void shouldRejectMalformedCredentialReference() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/providers")
+                .contentType("application/json")
+                .content(
+                    """
+            {
+              "providerId": "ollama-local",
+              "providerType": "ollama",
+              "displayName": "Local Ollama",
+              "endpoint": "http://localhost:11434",
+              "credentialReference": "not-a-uuid",
+              "enabled": true
+            }
+            """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PROVIDER_REQUEST"));
+
+    verifyNoInteractions(providerManagement);
   }
 
   private static ProviderConfiguration configuration(boolean enabled) {
