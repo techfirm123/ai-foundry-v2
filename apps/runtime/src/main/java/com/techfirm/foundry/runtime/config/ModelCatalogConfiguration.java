@@ -1,14 +1,10 @@
 package com.techfirm.foundry.runtime.config;
 
-import com.techfirm.foundry.platform.modelcatalog.application.service.ModelCatalogService;
-import com.techfirm.foundry.platform.modelcatalog.port.in.ModelCatalog;
-import com.techfirm.foundry.platform.modelcatalog.port.out.ModelGenerator;
-import com.techfirm.foundry.platform.modelcatalog.port.out.ModelProvider;
+import com.techfirm.foundry.platform.modelcatalog.domain.model.ProviderId;
+import com.techfirm.foundry.runtime.adapter.model.RuntimeModelProviderRegistry;
 import com.techfirm.foundry.runtime.adapter.ollama.OllamaModelGenerator;
 import com.techfirm.foundry.runtime.adapter.ollama.OllamaModelProvider;
 import com.techfirm.foundry.runtime.adapter.ollama.OllamaProviderProperties;
-import java.util.List;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,47 +16,36 @@ import tools.jackson.databind.ObjectMapper;
 @EnableConfigurationProperties(OllamaProviderProperties.class)
 public class ModelCatalogConfiguration {
 
-  @Bean
-  public ModelCatalog modelCatalog(List<ModelProvider> providers) {
-    return new ModelCatalogService(providers);
-  }
+  private static final ProviderId OLLAMA_PROVIDER_ID = ProviderId.of("ollama");
 
   @Bean
-  @ConditionalOnProperty(
-      prefix = "foundry.ai.providers.ollama",
-      name = "enabled",
-      havingValue = "true",
-      matchIfMissing = true)
-  public RestClient ollamaRestClient(OllamaProviderProperties properties) {
+  public RuntimeModelProviderRegistry runtimeModelProviderRegistry(
+      OllamaProviderProperties properties, ObjectMapper objectMapper) {
+
+    RuntimeModelProviderRegistry registry = new RuntimeModelProviderRegistry();
+
+    if (!properties.isEnabled()) {
+      return registry;
+    }
+
     SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
     requestFactory.setConnectTimeout(properties.getConnectTimeout());
     requestFactory.setReadTimeout(properties.getReadTimeout());
 
-    return RestClient.builder()
-        .baseUrl(properties.getBaseUrl().toString())
-        .requestFactory(requestFactory)
-        .build();
-  }
+    RestClient restClient =
+        RestClient.builder()
+            .baseUrl(properties.getBaseUrl().toString())
+            .requestFactory(requestFactory)
+            .build();
 
-  @Bean
-  @ConditionalOnProperty(
-      prefix = "foundry.ai.providers.ollama",
-      name = "enabled",
-      havingValue = "true",
-      matchIfMissing = true)
-  public ModelProvider ollamaModelProvider(
-      RestClient ollamaRestClient, OllamaProviderProperties properties) {
-    return new OllamaModelProvider(ollamaRestClient, properties.getBaseUrl().toString());
-  }
+    OllamaModelProvider provider =
+        new OllamaModelProvider(OLLAMA_PROVIDER_ID, restClient, properties.getBaseUrl().toString());
 
-  @Bean
-  @ConditionalOnProperty(
-      prefix = "foundry.ai.providers.ollama",
-      name = "enabled",
-      havingValue = "true",
-      matchIfMissing = true)
-  public ModelGenerator ollamaModelGenerator(
-      RestClient ollamaRestClient, ObjectMapper objectMapper) {
-    return new OllamaModelGenerator(ollamaRestClient, objectMapper);
+    OllamaModelGenerator generator =
+        new OllamaModelGenerator(OLLAMA_PROVIDER_ID, restClient, objectMapper);
+
+    registry.register(OLLAMA_PROVIDER_ID, provider, generator);
+
+    return registry;
   }
 }

@@ -14,19 +14,25 @@ import org.springframework.web.client.RestClientException;
 
 public class OllamaModelProvider implements ModelProvider {
 
-  private static final ProviderId PROVIDER_ID = ProviderId.of("ollama");
+  private static final ProviderId DEFAULT_PROVIDER_ID = ProviderId.of("ollama");
 
+  private final ProviderId providerId;
   private final RestClient restClient;
   private final String baseUrl;
 
   public OllamaModelProvider(RestClient restClient, String baseUrl) {
+    this(DEFAULT_PROVIDER_ID, restClient, baseUrl);
+  }
+
+  public OllamaModelProvider(ProviderId providerId, RestClient restClient, String baseUrl) {
+    this.providerId = Objects.requireNonNull(providerId, "Provider ID is required.");
     this.restClient = Objects.requireNonNull(restClient, "Rest client is required.");
     this.baseUrl = Objects.requireNonNull(baseUrl, "Base URL is required.");
   }
 
   @Override
   public ProviderId providerId() {
-    return PROVIDER_ID;
+    return providerId;
   }
 
   @Override
@@ -37,12 +43,12 @@ public class OllamaModelProvider implements ModelProvider {
 
       if (response == null || response.version() == null || response.version().isBlank()) {
         return ProviderHealth.unavailable(
-            PROVIDER_ID, "Ollama returned an invalid version response.");
+            providerId, "Ollama returned an invalid version response.");
       }
 
-      return ProviderHealth.available(PROVIDER_ID);
+      return ProviderHealth.available(providerId);
     } catch (RestClientException exception) {
-      return ProviderHealth.unavailable(PROVIDER_ID, "Ollama is not reachable at " + baseUrl + ".");
+      return ProviderHealth.unavailable(providerId, "Ollama is not reachable at " + baseUrl + ".");
     }
   }
 
@@ -74,7 +80,7 @@ public class OllamaModelProvider implements ModelProvider {
       throw new IllegalStateException("Ollama returned a model without a name.");
     }
 
-    return new ModelDescriptor(ModelReference.of(PROVIDER_ID, modelId), modelId, Optional.empty());
+    return new ModelDescriptor(ModelReference.of(providerId, modelId), modelId, Optional.empty());
   }
 
   public record OllamaVersionResponse(String version) {}

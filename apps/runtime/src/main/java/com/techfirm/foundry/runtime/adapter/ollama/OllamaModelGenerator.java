@@ -10,6 +10,7 @@ import com.techfirm.foundry.platform.modelcatalog.domain.generation.GenerationRe
 import com.techfirm.foundry.platform.modelcatalog.domain.generation.GenerationResult;
 import com.techfirm.foundry.platform.modelcatalog.domain.generation.GenerationToken;
 import com.techfirm.foundry.platform.modelcatalog.domain.generation.GenerationUsage;
+import com.techfirm.foundry.platform.modelcatalog.domain.model.ProviderId;
 import com.techfirm.foundry.platform.modelcatalog.port.out.ModelGenerator;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -33,17 +34,26 @@ import tools.jackson.databind.ObjectMapper;
 
 public class OllamaModelGenerator implements ModelGenerator {
 
+  private static final ProviderId DEFAULT_PROVIDER_ID = ProviderId.of("ollama");
+
+  private final ProviderId providerId;
   private final RestClient restClient;
   private final ObjectMapper objectMapper;
 
   public OllamaModelGenerator(RestClient restClient, ObjectMapper objectMapper) {
+    this(DEFAULT_PROVIDER_ID, restClient, objectMapper);
+  }
+
+  public OllamaModelGenerator(
+      ProviderId providerId, RestClient restClient, ObjectMapper objectMapper) {
+    this.providerId = Objects.requireNonNull(providerId, "Provider ID is required.");
     this.restClient = Objects.requireNonNull(restClient, "Rest client is required.");
     this.objectMapper = Objects.requireNonNull(objectMapper, "Object mapper is required.");
   }
 
   @Override
   public GenerationResult generate(GenerationRequest request) {
-    Objects.requireNonNull(request, "Generation request is required.");
+    validateRequest(request);
 
     try {
       JsonNode response =
@@ -78,7 +88,7 @@ public class OllamaModelGenerator implements ModelGenerator {
 
   @Override
   public Flow.Publisher<GenerationEvent> stream(GenerationRequest request) {
-    Objects.requireNonNull(request, "Generation request is required.");
+    validateRequest(request);
 
     return subscriber -> {
       Objects.requireNonNull(subscriber, "Subscriber is required.");
@@ -86,6 +96,19 @@ public class OllamaModelGenerator implements ModelGenerator {
       StreamSubscription subscription = new StreamSubscription(subscriber, request);
       subscriber.onSubscribe(subscription);
     };
+  }
+
+  private void validateRequest(GenerationRequest request) {
+    Objects.requireNonNull(request, "Generation request is required.");
+
+    if (!providerId.equals(request.modelReference().providerId())) {
+      throw new ModelGenerationException(
+          "Generation request targets provider "
+              + request.modelReference().providerId().value()
+              + " but this Ollama adapter is registered as "
+              + providerId.value()
+              + ".");
+    }
   }
 
   private Map<String, Object> toRequestBody(GenerationRequest request, boolean stream) {
