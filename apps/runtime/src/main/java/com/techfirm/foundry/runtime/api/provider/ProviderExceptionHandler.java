@@ -5,6 +5,7 @@ import com.techfirm.foundry.platform.providermanagement.domain.exception.Provide
 import com.techfirm.foundry.platform.providermanagement.domain.exception.ProviderConfigurationNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -31,6 +32,14 @@ public class ProviderExceptionHandler {
 
     return ResponseEntity.status(HttpStatus.CONFLICT)
         .body(new ApiError("PROVIDER_CONFLICT", exception.getMessage()));
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<ApiError> handleUnreadableRequest(
+      HttpMessageNotReadableException exception) {
+
+    return ResponseEntity.badRequest()
+        .body(new ApiError("INVALID_PROVIDER_REQUEST", "Request body is missing or invalid."));
   }
 
   @ExceptionHandler(IllegalArgumentException.class)
