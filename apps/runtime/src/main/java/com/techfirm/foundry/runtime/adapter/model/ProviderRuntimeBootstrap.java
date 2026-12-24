@@ -10,13 +10,20 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 
 /**
  * Restores enabled provider configurations into the runtime registry during application startup.
+ *
+ * <p>Provider initialization is isolated: a provider that cannot be restored remains persisted but
+ * unavailable at runtime. Other providers can still be restored and the application can start.
  */
 public class ProviderRuntimeBootstrap implements ApplicationRunner {
+
+  private static final Logger logger = LoggerFactory.getLogger(ProviderRuntimeBootstrap.class);
 
   private static final ProviderId DEFAULT_OLLAMA_ID = ProviderId.of("ollama");
 
@@ -45,23 +52,36 @@ public class ProviderRuntimeBootstrap implements ApplicationRunner {
   public void run(ApplicationArguments args) {
     seedDefaultOllamaConfiguration();
 
-    Set<ProviderId> enabledProviderIds = new HashSet<>();
+    Set<ProviderId> restoredProviderIds = new HashSet<>();
 
     for (ProviderConfiguration configuration : store.findAll()) {
       if (!configuration.enabled()) {
         continue;
       }
 
-      RuntimeModelProviderFactory.RuntimeProviderAdapter adapter =
-          adapterFactory.create(configuration);
+      try {
+        RuntimeModelProviderFactory.RuntimeProviderAdapter adapter =
+            adapterFactory.create(configuration);
 
-      registry.replace(configuration.providerId(), adapter.provider(), adapter.generator());
+        registry.replace(configuration.providerId(), adapter.provider(), adapter.generator());
+        restoredProviderIds.add(configuration.providerId());
 
-      enabledProviderIds.add(configuration.providerId());
+        logger.info(
+            "Restored model provider '{}' (type '{}').",
+            configuration.providerId().value(),
+            configuration.providerType().value());
+      } catch (RuntimeException exception) {
+        logger.error(
+            "Unable to restore model provider '{}' (type '{}'). "
+                + "Its configuration is preserved, but it will remain unavailable until corrected.",
+            configuration.providerId().value(),
+            configuration.providerType().value(),
+            exception);
+      }
     }
 
     for (ProviderId registeredProviderId : registry.listProviders()) {
-      if (!enabledProviderIds.contains(registeredProviderId)) {
+      if (!restoredProviderIds.contains(registeredProviderId)) {
         registry.unregister(registeredProviderId);
       }
     }

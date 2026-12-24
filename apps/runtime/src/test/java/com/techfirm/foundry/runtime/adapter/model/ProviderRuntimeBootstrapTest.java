@@ -73,6 +73,42 @@ class ProviderRuntimeBootstrapTest {
     assertFalse(registry.listProviders().contains(disabled.providerId()));
   }
 
+  @Test
+  void shouldContinueRestoringProvidersWhenOneProviderCannotBeInitialized() throws Exception {
+    ProviderConfiguration unavailable = configuration("unsupported-provider", true);
+    ProviderConfiguration available = configuration("ollama-local", true);
+
+    // Simulate an adapter left in the registry from an earlier initialization attempt.
+    registry.register(unavailable.providerId(), provider(unavailable.providerId()), generator());
+
+    when(store.findAll()).thenReturn(List.of(unavailable, available));
+    when(adapterFactory.create(unavailable))
+        .thenThrow(new UnsupportedOperationException("Unsupported provider type."));
+    when(adapterFactory.create(available))
+        .thenReturn(
+            new RuntimeModelProviderFactory.RuntimeProviderAdapter(
+                provider(available.providerId()), generator()));
+
+    bootstrap.run(new DefaultApplicationArguments(new String[0]));
+
+    assertEquals(List.of(available.providerId()), registry.listProviders());
+    assertFalse(registry.listProviders().contains(unavailable.providerId()));
+  }
+
+  @Test
+  void shouldStartWithNoActiveProvidersWhenEveryEnabledProviderFailsToInitialize()
+      throws Exception {
+    ProviderConfiguration unavailable = configuration("unsupported-provider", true);
+
+    when(store.findAll()).thenReturn(List.of(unavailable));
+    when(adapterFactory.create(unavailable))
+        .thenThrow(new UnsupportedOperationException("Unsupported provider type."));
+
+    bootstrap.run(new DefaultApplicationArguments(new String[0]));
+
+    assertEquals(List.of(), registry.listProviders());
+  }
+
   private static ProviderConfiguration configuration(String id, boolean enabled) {
     return ProviderConfiguration.create(
         ProviderId.of(id),
